@@ -1,0 +1,4 @@
+C:/Users/zch20/OneDrive/Escritorio/universidad/is/files/build/CMakeFiles/odpic.dir
+C:/Users/zch20/OneDrive/Escritorio/universidad/is/files/build/CMakeFiles/sgcict.dir
+C:/Users/zch20/OneDrive/Escritorio/universidad/is/files/build/CMakeFiles/ALL_BUILD.dir
+C:/Users/zch20/OneDrive/Escritorio/universidad/is/files/build/CMakeFiles/ZERO_CHECK.dir

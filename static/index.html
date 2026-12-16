@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SGCICT · Instrumentación científica</title>
+<style>
+  :root {
+    --bg: #f6f7f4; --panel: #ffffff; --ink: #1d2a24; --muted: #5d6b64;
+    --line: #d9ded8; --brand: #0b5d3b; --brand-ink: #ffffff;
+    --ok: #1c7a46; --warn: #a05a00; --bad: #b3261e; --info: #34558b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #131a16; --panel: #1b241f; --ink: #e8efe9; --muted: #9db0a5;
+            --line: #2c3a33; --brand: #4cb985; --brand-ink: #08150e;
+            --ok: #5fd08f; --warn: #e8a24a; --bad: #ff8a80; --info: #8fb0ea; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 16px/1.5 "Source Sans 3", "Segoe UI", system-ui, sans-serif; }
+  header { padding: 20px 24px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  header h1 { margin: 0; font-size: 1.35rem; }
+  header p { margin: 2px 0 0; color: var(--muted); }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px; display: grid; gap: 24px; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 20px; }
+  h2 { margin: 0 0 14px; font-size: 1.1rem; }
+  form { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; align-items: end; }
+  label { display: grid; gap: 4px; font-size: .9rem; color: var(--muted); }
+  input, select, button { font: inherit; padding: 8px 10px; border-radius: 6px;
+                          border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  input[type=checkbox] { width: 18px; height: 18px; padding: 0; }
+  label.check { display: flex; align-items: center; gap: 8px; padding-bottom: 8px; }
+  button { background: var(--brand); color: var(--brand-ink); border-color: var(--brand); cursor: pointer; font-weight: 600; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--info); outline-offset: 1px; }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; min-width: 640px; }
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  th { font-size: .85rem; color: var(--muted); font-weight: 600; }
+  .estado { font-weight: 600; }
+  .DISPONIBLE, .CONFIRMADA { color: var(--ok); }
+  .RESERVADO { color: var(--info); }
+  .MANTENIMIENTO { color: var(--warn); }
+  .AVERIADO, .DESPLAZADA { color: var(--bad); }
+  #msg { padding: 10px 14px; border-radius: 6px; border: 1px solid var(--line); display: none; }
+  #msg.ok { display: block; border-color: var(--ok); color: var(--ok); }
+  #msg.err { display: block; border-color: var(--bad); color: var(--bad); }
+  .note { color: var(--muted); font-size: .9rem; margin: 10px 0 0; }
+  td.empty { color: var(--muted); text-align: center; padding: 24px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>SGCICT</h1>
+  <p>Centro de Instrumentación Científico-Técnica · Universidad de Córdoba</p>
+</header>
+
+<main>
+  <div id="msg" role="status" aria-live="polite"></div>
+
+  <section aria-labelledby="h-cat">
+    <h2 id="h-cat">Catálogo de instrumentos</h2>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Instrumento</th><th>Categoría</th><th>Ubicación</th><th>Técnico</th><th>€/hora</th><th>Estado</th></tr></thead>
+        <tbody id="tabla-instr"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-new">
+    <h2 id="h-new">Añadir instrumento al catálogo</h2>
+    <form id="f-instr">
+      <label>Nombre <input name="nombre" required maxlength="120"></label>
+      <label>Categoría
+        <select name="categoria">
+          <option value="ESPECTROMETRO">Espectrómetro</option>
+          <option value="MICROSCOPIO_ELECTRONICO">Microscopio electrónico</option>
+          <option value="DIFRACTOMETRO_RX">Difractómetro de rayos X</option>
+          <option value="CROMATOGRAFO">Cromatógrafo</option>
+        </select>
+      </label>
+      <label>Ubicación <input name="ubicacion" value="Laboratorio Campus Rabanales"></label>
+      <label>Precio por hora (€) <input name="precio_hora" type="number" min="0" step="0.01" value="0"></label>
+      <label class="check"><input name="requiere_tecnico" type="checkbox"> Requiere técnico</label>
+      <button type="submit">Guardar instrumento</button>
+    </form>
+  </section>
+
+  <section aria-labelledby="h-res">
+    <h2 id="h-res">Reservar instrumento</h2>
+    <form id="f-res">
+      <label>Usuario <select name="usuario_id" id="sel-user"></select></label>
+      <label>Instrumento <select name="instrumento_id" id="sel-instr"></select></label>
+      <label>Inicio <input name="inicio" type="datetime-local" step="900" required></label>
+      <label>Fin <input name="fin" type="datetime-local" step="900" required></label>
+      <button type="submit">Solicitar reserva</button>
+    </form>
+    <p class="note">Los usuarios de la UCO tienen prioridad sobre empresas externas si reservan con 7 días o más de antelación.</p>
+  </section>
+
+  <section aria-labelledby="h-list">
+    <h2 id="h-list">Reservas</h2>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Instrumento</th><th>Usuario</th><th>Tipo</th><th>Inicio</th><th>Fin</th><th>Estado</th></tr></thead>
+        <tbody id="tabla-res"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+const ESTADOS = ["DISPONIBLE", "RESERVADO", "AVERIADO", "MANTENIMIENTO"];
+const CAT = { ESPECTROMETRO: "Espectrómetro", MICROSCOPIO_ELECTRONICO: "Microscopio electrónico",
+              DIFRACTOMETRO_RX: "Difractómetro de rayos X", CROMATOGRAFO: "Cromatógrafo" };
+const $ = s => document.querySelector(s);
+
+function aviso(texto, ok) {
+  const m = $("#msg"); m.textContent = texto; m.className = ok ? "ok" : "err";
+}
+function esc(s) { const d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
+
+async function api(url, opts) {
+  const r = await fetch(url, opts && { headers: { "Content-Type": "application/json" }, ...opts });
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error || "Error del servidor");
+  return data;
+}
+
+async function cargarInstrumentos() {
+  const lista = await api("/api/instrumentos");
+  $("#tabla-instr").innerHTML = lista.length ? lista.map(i => `
+    <tr>
+      <td>${esc(i.nombre)}</td><td>${CAT[i.categoria] || i.categoria}</td>
+      <td>${esc(i.ubicacion)}</td><td>${i.requiere_tecnico ? "Sí" : "No"}</td>
+      <td>${i.precio_hora.toFixed(2)}</td>
+      <td><select data-id="${i.id}" class="estado ${i.estado}" aria-label="Estado de ${esc(i.nombre)}">
+        ${ESTADOS.map(e => `<option ${e === i.estado ? "selected" : ""}>${e}</option>`).join("")}
+      </select></td>
+    </tr>`).join("")
+    : `<tr><td class="empty" colspan="6">Aún no hay instrumentos. Añade el primero abajo.</td></tr>`;
+  $("#sel-instr").innerHTML = lista.map(i => `<option value="${i.id}">${esc(i.nombre)} (${i.estado})</option>`).join("");
+}
+
+async function cargarReservas() {
+  const lista = await api("/api/reservas");
+  $("#tabla-res").innerHTML = lista.length ? lista.map(r => `
+    <tr><td>${esc(r.instrumento)}</td><td>${esc(r.usuario)}</td><td>${r.tipo}</td>
+    <td>${r.inicio}</td><td>${r.fin}</td><td class="estado ${r.estado}">${r.estado}</td></tr>`).join("")
+    : `<tr><td class="empty" colspan="6">No hay reservas todavía.</td></tr>`;
+}
+
+async function cargarUsuarios() {
+  const lista = await api("/api/usuarios");
+  $("#sel-user").innerHTML = lista.map(u => `<option value="${u.id}">${esc(u.nombre)} (${u.tipo})</option>`).join("");
+}
+
+$("#f-instr").addEventListener("submit", async e => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  try {
+    await api("/api/instrumentos", { method: "POST", body: JSON.stringify({
+      nombre: f.get("nombre"), categoria: f.get("categoria"), ubicacion: f.get("ubicacion"),
+      precio_hora: parseFloat(f.get("precio_hora") || 0), requiere_tecnico: f.get("requiere_tecnico") === "on" }) });
+    aviso("Instrumento guardado", true); e.target.reset(); await cargarInstrumentos();
+  } catch (err) { aviso(err.message, false); }
+});
+
+$("#f-res").addEventListener("submit", async e => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  try {
+    const r = await api("/api/reservas", { method: "POST", body: JSON.stringify({
+      usuario_id: +f.get("usuario_id"), instrumento_id: +f.get("instrumento_id"),
+      inicio: f.get("inicio"), fin: f.get("fin") }) });
+    aviso(r.mensaje, true); await cargarReservas();
+  } catch (err) { aviso(err.message, false); }
+});
+
+$("#tabla-instr").addEventListener("change", async e => {
+  if (!e.target.matches("select[data-id]")) return;
+  try {
+    await api(`/api/instrumentos/${e.target.dataset.id}/estado`, { method: "PATCH", body: JSON.stringify({ estado: e.target.value }) });
+    aviso("Estado actualizado", true);
+  } catch (err) { aviso(err.message, false); }
+  await cargarInstrumentos();
+});
+
+(async () => {
+  try { await Promise.all([cargarUsuarios(), cargarInstrumentos(), cargarReservas()]); }
+  catch (err) { aviso("No se pudo conectar con el servidor: " + err.message, false); }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,115 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="18.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <ClCompile Include="C:\Users\zch20\OneDrive\Escritorio\universidad\is\files\odpi\src\dpiConn.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\zch20\OneDrive\Escritorio\universidad\is\files\odpi\src\dpiContext.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\zch20\OneDrive\Escritorio\universidad\is\files\odpi\src\dpiData.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\zch20\OneDrive\Escritorio\universidad\is\files\odpi\src\dpiDebug.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\zch20\OneDrive\Escritorio\universidad\is\files\odpi\src\dpiDeqOptions.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\zch20\OneDrive\Escritorio\universidad\is\files\odpi\src\dpiEnqOptions.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\zch20\OneDrive\Escritorio\universidad\is\files\odpi\src\dpiEnv.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\zch20\OneDrive\Escritorio\universidad\is\files\odpi\src\dpiError.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\zch20\OneDrive\Escritorio\universidad\is\files\odpi\src\dpiGen.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\zch20\OneDrive\Escritorio\universidad\is\files\odpi\src\dpiGlobal.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\zch20\OneDrive\Escritorio\universidad\is\files\odpi\src\dpiHandleList.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\zch20\OneDrive\Escritorio\universidad\is\files\odpi\src\dpiHandlePool.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\zch20\OneDrive\Escritorio\universidad\is\files\odpi\src\dpiJson.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\zch20\OneDrive\Escritorio\universidad\is\files\odpi\src\dpiLob.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\zch20\OneDrive\Escritorio\universidad\is\files\odpi\src\dpiMsgProps.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\zch20\OneDrive\Escritorio\universidad\is\files\odpi\src\dpiObject.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\zch20\OneDrive\Escritorio\universidad\is\files\odpi\src\dpiObjectAttr.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\zch20\OneDrive\Escritorio\universidad\is\files\odpi\src\dpiObjectType.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\zch20\OneDrive\Escritorio\universidad\is\files\odpi\src\dpiOci.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\zch20\OneDrive\Escritorio\universidad\is\files\odpi\src\dpiOracleType.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\zch20\OneDrive\Escritorio\universidad\is\files\odpi\src\dpiPool.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\zch20\OneDrive\Escritorio\universidad\is\files\odpi\src\dpiQueue.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\zch20\OneDrive\Escritorio\universidad\is\files\odpi\src\dpiRowid.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\zch20\OneDrive\Escritorio\universidad\is\files\odpi\src\dpiSodaColl.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\zch20\OneDrive\Escritorio\universidad\is\files\odpi\src\dpiSodaCollCursor.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\zch20\OneDrive\Escritorio\universidad\is\files\odpi\src\dpiSodaDb.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\zch20\OneDrive\Escritorio\universidad\is\files\odpi\src\dpiSodaDoc.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\zch20\OneDrive\Escritorio\universidad\is\files\odpi\src\dpiSodaDocCursor.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\zch20\OneDrive\Escritorio\universidad\is\files\odpi\src\dpiStmt.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\zch20\OneDrive\Escritorio\universidad\is\files\odpi\src\dpiStringList.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\zch20\OneDrive\Escritorio\universidad\is\files\odpi\src\dpiSubscr.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\zch20\OneDrive\Escritorio\universidad\is\files\odpi\src\dpiUtils.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\zch20\OneDrive\Escritorio\universidad\is\files\odpi\src\dpiVar.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\zch20\OneDrive\Escritorio\universidad\is\files\odpi\src\dpiVector.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <CustomBuild Include="C:\Users\zch20\OneDrive\Escritorio\universidad\is\files\CMakeLists.txt" />
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="Source Files">
+      <UniqueIdentifier>{1FA1D4D6-1925-3DEF-B8C2-F3CFE0B1ED91}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+</Project>

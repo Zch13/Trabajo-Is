@@ -1,0 +1,10 @@
+^C:\USERS\ZCH20\ONEDRIVE\ESCRITORIO\UNIVERSIDAD\IS\FILES\BUILD\CMAKEFILES\AA3E81E3B3C209DC89D1EDBEADDA2859\GENERATE.STAMP.RULE
+setlocal
+"C:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe" -SC:/Users/zch20/OneDrive/Escritorio/universidad/is/files -BC:/Users/zch20/OneDrive/Escritorio/universidad/is/files/build --check-stamp-list CMakeFiles/generate.stamp.list --vs-solution-file C:/Users/zch20/OneDrive/Escritorio/universidad/is/files/build/sgcict.slnx
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd
