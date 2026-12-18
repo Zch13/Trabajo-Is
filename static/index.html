@@ -16,11 +16,17 @@
             --ok: #5fd08f; --warn: #e8a24a; --bad: #ff8a80; --info: #8fb0ea; }
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   body { margin: 0; background: var(--bg); color: var(--ink);
          font: 16px/1.5 "Source Sans 3", "Segoe UI", system-ui, sans-serif; }
-  header { padding: 20px 24px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  header { padding: 16px 24px; border-bottom: 1px solid var(--line); background: var(--panel);
+           display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
   header h1 { margin: 0; font-size: 1.35rem; }
   header p { margin: 2px 0 0; color: var(--muted); }
+  #usuario-box { display: flex; align-items: center; gap: 12px; }
+  .rol { font-size: .8rem; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+         border: 1px solid var(--line); color: var(--muted); }
+  .rol.ADMIN { color: var(--warn); border-color: var(--warn); }
   main { max-width: 1100px; margin: 0 auto; padding: 24px; display: grid; gap: 24px; }
   section { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 20px; }
   h2 { margin: 0 0 14px; font-size: 1.1rem; }
@@ -31,6 +37,7 @@
   input[type=checkbox] { width: 18px; height: 18px; padding: 0; }
   label.check { display: flex; align-items: center; gap: 8px; padding-bottom: 8px; }
   button { background: var(--brand); color: var(--brand-ink); border-color: var(--brand); cursor: pointer; font-weight: 600; }
+  button.sec { background: transparent; color: var(--ink); border-color: var(--line); font-weight: 500; }
   button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--info); outline-offset: 1px; }
   .scroll { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; min-width: 640px; }
@@ -46,67 +53,96 @@
   #msg.err { display: block; border-color: var(--bad); color: var(--bad); }
   .note { color: var(--muted); font-size: .9rem; margin: 10px 0 0; }
   td.empty { color: var(--muted); text-align: center; padding: 24px; }
+  #login { max-width: 420px; margin: 48px auto; }
+  #login form { grid-template-columns: 1fr; }
+  .demo { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .demo code { background: var(--bg); padding: 1px 6px; border-radius: 4px; }
 </style>
 </head>
 <body>
 <header>
-  <h1>SGCICT</h1>
-  <p>Centro de Instrumentación Científico-Técnica · Universidad de Córdoba</p>
+  <div>
+    <h1>SGCICT</h1>
+    <p>Centro de Instrumentación Científico-Técnica · Universidad de Córdoba</p>
+  </div>
+  <div id="usuario-box" hidden>
+    <span id="usuario-nombre"></span>
+    <span id="usuario-rol" class="rol"></span>
+    <button type="button" class="sec" id="btn-salir">Cerrar sesión</button>
+  </div>
 </header>
 
 <main>
   <div id="msg" role="status" aria-live="polite"></div>
 
-  <section aria-labelledby="h-cat">
-    <h2 id="h-cat">Catálogo de instrumentos</h2>
-    <div class="scroll">
-      <table>
-        <thead><tr><th>Instrumento</th><th>Categoría</th><th>Ubicación</th><th>Técnico</th><th>€/hora</th><th>Estado</th></tr></thead>
-        <tbody id="tabla-instr"></tbody>
-      </table>
+  <!-- Inicio de sesión -->
+  <section id="login" aria-labelledby="h-login">
+    <h2 id="h-login">Iniciar sesión</h2>
+    <form id="f-login">
+      <label>Correo electrónico <input name="email" type="email" required autocomplete="username"></label>
+      <label>Contraseña <input name="password" type="password" required autocomplete="current-password"></label>
+      <button type="submit">Entrar</button>
+    </form>
+    <div class="demo note">
+      Cuentas de prueba:<br>
+      Administrador: <code>admin@uco.es</code> / <code>admin123</code><br>
+      Investigador UCO: <code>ana@uco.es</code> / <code>uco123</code><br>
+      Empresa externa: <code>contacto@externa.com</code> / <code>externo123</code>
     </div>
   </section>
 
-  <section aria-labelledby="h-new">
-    <h2 id="h-new">Añadir instrumento al catálogo</h2>
-    <form id="f-instr">
-      <label>Nombre <input name="nombre" required maxlength="120"></label>
-      <label>Categoría
-        <select name="categoria">
-          <option value="ESPECTROMETRO">Espectrómetro</option>
-          <option value="MICROSCOPIO_ELECTRONICO">Microscopio electrónico</option>
-          <option value="DIFRACTOMETRO_RX">Difractómetro de rayos X</option>
-          <option value="CROMATOGRAFO">Cromatógrafo</option>
-        </select>
-      </label>
-      <label>Ubicación <input name="ubicacion" value="Laboratorio Campus Rabanales"></label>
-      <label>Precio por hora (€) <input name="precio_hora" type="number" min="0" step="0.01" value="0"></label>
-      <label class="check"><input name="requiere_tecnico" type="checkbox"> Requiere técnico</label>
-      <button type="submit">Guardar instrumento</button>
-    </form>
-  </section>
+  <!-- Aplicación (solo con sesión iniciada) -->
+  <div id="app" hidden style="display:grid; gap:24px;">
+    <section aria-labelledby="h-cat">
+      <h2 id="h-cat">Catálogo de instrumentos</h2>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Instrumento</th><th>Categoría</th><th>Ubicación</th><th>Técnico</th><th>€/hora</th><th>Estado</th></tr></thead>
+          <tbody id="tabla-instr"></tbody>
+        </table>
+      </div>
+    </section>
 
-  <section aria-labelledby="h-res">
-    <h2 id="h-res">Reservar instrumento</h2>
-    <form id="f-res">
-      <label>Usuario <select name="usuario_id" id="sel-user"></select></label>
-      <label>Instrumento <select name="instrumento_id" id="sel-instr"></select></label>
-      <label>Inicio <input name="inicio" type="datetime-local" step="900" required></label>
-      <label>Fin <input name="fin" type="datetime-local" step="900" required></label>
-      <button type="submit">Solicitar reserva</button>
-    </form>
-    <p class="note">Los usuarios de la UCO tienen prioridad sobre empresas externas si reservan con 7 días o más de antelación.</p>
-  </section>
+    <section class="solo-admin" aria-labelledby="h-new" hidden>
+      <h2 id="h-new">Añadir instrumento al catálogo <span class="rol ADMIN">Solo administrador</span></h2>
+      <form id="f-instr">
+        <label>Nombre <input name="nombre" required maxlength="120"></label>
+        <label>Categoría
+          <select name="categoria">
+            <option value="ESPECTROMETRO">Espectrómetro</option>
+            <option value="MICROSCOPIO_ELECTRONICO">Microscopio electrónico</option>
+            <option value="DIFRACTOMETRO_RX">Difractómetro de rayos X</option>
+            <option value="CROMATOGRAFO">Cromatógrafo</option>
+          </select>
+        </label>
+        <label>Ubicación <input name="ubicacion" value="Laboratorio Campus Rabanales"></label>
+        <label>Precio por hora (€) <input name="precio_hora" type="number" min="0" step="0.01" value="0"></label>
+        <label class="check"><input name="requiere_tecnico" type="checkbox"> Requiere técnico</label>
+        <button type="submit">Guardar instrumento</button>
+      </form>
+    </section>
 
-  <section aria-labelledby="h-list">
-    <h2 id="h-list">Reservas</h2>
-    <div class="scroll">
-      <table>
-        <thead><tr><th>Instrumento</th><th>Usuario</th><th>Tipo</th><th>Inicio</th><th>Fin</th><th>Estado</th></tr></thead>
-        <tbody id="tabla-res"></tbody>
-      </table>
-    </div>
-  </section>
+    <section aria-labelledby="h-res">
+      <h2 id="h-res">Reservar instrumento</h2>
+      <form id="f-res">
+        <label>Instrumento <select name="instrumento_id" id="sel-instr"></select></label>
+        <label>Inicio <input name="inicio" type="datetime-local" step="900" required></label>
+        <label>Fin <input name="fin" type="datetime-local" step="900" required></label>
+        <button type="submit">Solicitar reserva</button>
+      </form>
+      <p class="note">Los usuarios de la UCO tienen prioridad sobre empresas externas si reservan con 7 días o más de antelación.</p>
+    </section>
+
+    <section aria-labelledby="h-list">
+      <h2 id="h-list">Reservas</h2>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Instrumento</th><th>Usuario</th><th>Tipo</th><th>Inicio</th><th>Fin</th><th>Estado</th></tr></thead>
+          <tbody id="tabla-res"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
 </main>
 
 <script>
@@ -114,31 +150,51 @@ const ESTADOS = ["DISPONIBLE", "RESERVADO", "AVERIADO", "MANTENIMIENTO"];
 const CAT = { ESPECTROMETRO: "Espectrómetro", MICROSCOPIO_ELECTRONICO: "Microscopio electrónico",
               DIFRACTOMETRO_RX: "Difractómetro de rayos X", CROMATOGRAFO: "Cromatógrafo" };
 const $ = s => document.querySelector(s);
+let yo = null;   // usuario con sesión iniciada
 
 function aviso(texto, ok) {
   const m = $("#msg"); m.textContent = texto; m.className = ok ? "ok" : "err";
 }
+function limpiarAviso() { const m = $("#msg"); m.textContent = ""; m.className = ""; }
 function esc(s) { const d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
 
 async function api(url, opts) {
   const r = await fetch(url, opts && { headers: { "Content-Type": "application/json" }, ...opts });
-  const data = await r.json();
+  let data = {};
+  try { data = await r.json(); } catch (_) {}
+  if (r.status === 401 && yo) { mostrarLogin(); throw new Error("Tu sesión ha caducado. Vuelve a entrar."); }
   if (!r.ok) throw new Error(data.error || "Error del servidor");
   return data;
 }
 
+function mostrarLogin() {
+  yo = null;
+  $("#login").hidden = false; $("#app").hidden = true; $("#usuario-box").hidden = true;
+}
+async function mostrarApp(usuario) {
+  yo = usuario;
+  $("#login").hidden = true; $("#app").hidden = false; $("#usuario-box").hidden = false;
+  $("#usuario-nombre").textContent = usuario.nombre;
+  const rol = $("#usuario-rol"); rol.textContent = usuario.tipo; rol.className = "rol " + usuario.tipo;
+  document.querySelectorAll(".solo-admin").forEach(e => e.hidden = usuario.tipo !== "ADMIN");
+  await Promise.all([cargarInstrumentos(), cargarReservas()]);
+}
+
 async function cargarInstrumentos() {
   const lista = await api("/api/instrumentos");
+  const admin = yo && yo.tipo === "ADMIN";
   $("#tabla-instr").innerHTML = lista.length ? lista.map(i => `
     <tr>
       <td>${esc(i.nombre)}</td><td>${CAT[i.categoria] || i.categoria}</td>
       <td>${esc(i.ubicacion)}</td><td>${i.requiere_tecnico ? "Sí" : "No"}</td>
       <td>${i.precio_hora.toFixed(2)}</td>
-      <td><select data-id="${i.id}" class="estado ${i.estado}" aria-label="Estado de ${esc(i.nombre)}">
-        ${ESTADOS.map(e => `<option ${e === i.estado ? "selected" : ""}>${e}</option>`).join("")}
-      </select></td>
+      <td>${admin
+        ? `<select data-id="${i.id}" class="estado ${i.estado}" aria-label="Estado de ${esc(i.nombre)}">
+             ${ESTADOS.map(e => `<option ${e === i.estado ? "selected" : ""}>${e}</option>`).join("")}
+           </select>`
+        : `<span class="estado ${i.estado}">${i.estado}</span>`}</td>
     </tr>`).join("")
-    : `<tr><td class="empty" colspan="6">Aún no hay instrumentos. Añade el primero abajo.</td></tr>`;
+    : `<tr><td class="empty" colspan="6">Aún no hay instrumentos en el catálogo.</td></tr>`;
   $("#sel-instr").innerHTML = lista.map(i => `<option value="${i.id}">${esc(i.nombre)} (${i.estado})</option>`).join("");
 }
 
@@ -150,10 +206,20 @@ async function cargarReservas() {
     : `<tr><td class="empty" colspan="6">No hay reservas todavía.</td></tr>`;
 }
 
-async function cargarUsuarios() {
-  const lista = await api("/api/usuarios");
-  $("#sel-user").innerHTML = lista.map(u => `<option value="${u.id}">${esc(u.nombre)} (${u.tipo})</option>`).join("");
-}
+$("#f-login").addEventListener("submit", async e => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  try {
+    const u = await api("/api/login", { method: "POST", body: JSON.stringify({
+      email: f.get("email"), password: f.get("password") }) });
+    e.target.reset(); limpiarAviso(); await mostrarApp(u);
+  } catch (err) { aviso(err.message, false); }
+});
+
+$("#btn-salir").addEventListener("click", async () => {
+  try { await api("/api/logout", { method: "POST", body: "{}" }); } catch (_) {}
+  limpiarAviso(); mostrarLogin();
+});
 
 $("#f-instr").addEventListener("submit", async e => {
   e.preventDefault();
@@ -171,8 +237,7 @@ $("#f-res").addEventListener("submit", async e => {
   const f = new FormData(e.target);
   try {
     const r = await api("/api/reservas", { method: "POST", body: JSON.stringify({
-      usuario_id: +f.get("usuario_id"), instrumento_id: +f.get("instrumento_id"),
-      inicio: f.get("inicio"), fin: f.get("fin") }) });
+      instrumento_id: +f.get("instrumento_id"), inicio: f.get("inicio"), fin: f.get("fin") }) });
     aviso(r.mensaje, true); await cargarReservas();
   } catch (err) { aviso(err.message, false); }
 });
@@ -187,8 +252,10 @@ $("#tabla-instr").addEventListener("change", async e => {
 });
 
 (async () => {
-  try { await Promise.all([cargarUsuarios(), cargarInstrumentos(), cargarReservas()]); }
-  catch (err) { aviso("No se pudo conectar con el servidor: " + err.message, false); }
+  try {
+    const r = await fetch("/api/me");
+    if (r.ok) await mostrarApp(await r.json()); else mostrarLogin();
+  } catch (err) { mostrarLogin(); aviso("No se pudo conectar con el servidor: " + err.message, false); }
 })();
 </script>
 </body>

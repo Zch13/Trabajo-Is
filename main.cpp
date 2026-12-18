@@ -1,8 +1,19 @@
 // SGCICT - Catálogo, reservas con prioridad UCO y estado de instrumentos
 // Backend REST: Crow + ODPI-C (Oracle Instant Client)
+#ifdef _WIN32
+#define _WIN32_WINNT 0x0A00
+#endif
 #include <crow.h>
 #include <dpi.h>
+#include <chrono>
+#include <cstdio>
 #include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <map>
+#include <mutex>
+#include <random>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -22,14 +33,22 @@ public:
                                         nullptr, &ctx_, &err) < 0)
             throw std::runtime_error(err.message);
         std::string u = env("ORA_USER"), p = env("ORA_PASS"), c = env("ORA_CONNECT");
+        // Por defecto ODPI-C crea un pool de 1 sola conexión; la página hace
+        // varias peticiones a la vez, así que ampliamos el pool.
+        dpiPoolCreateParams pp;
+        if (dpiContext_initPoolCreateParams(ctx_, &pp) < 0) fail();
+        pp.minSessions = 2;
+        pp.maxSessions = 10;
+        pp.sessionIncrement = 1;
+        pp.getMode = DPI_MODE_POOL_GET_WAIT;
         if (dpiPool_create(ctx_, u.c_str(), u.size(), p.c_str(), p.size(),
-                           c.c_str(), c.size(), nullptr, nullptr, &pool_) < 0)
+                           c.c_str(), c.size(), nullptr, &pp, &pool_) < 0)
             fail();
     }
     dpiConn* acquire() {
         dpiConn* conn;
         if (dpiPool_acquireConnection(pool_, nullptr, 0, nullptr, 0, nullptr,
-                                      nullptr, &conn) < 0) fail();
+                              &conn) < 0) fail();
         return conn;
     }
     [[noreturn]] void fail() {
@@ -195,32 +214,123 @@ static ResultadoReserva crear_reserva(Db& db, const std::string& instr,
                                     : "Reserva confirmada; se desplazó a una empresa externa", id};
 }
 
+// ---------------------------------------------------------------- Sesiones
+// Las sesiones viven en memoria: al reiniciar el servidor hay que volver a entrar.
+struct Sesion {
+    long long id = 0;
+    std::string nombre, tipo;
+    std::chrono::steady_clock::time_point expira;
+};
+static std::mutex g_mx;
+static std::map<std::string, Sesion> g_sesiones;
+static const auto DURACION_SESION = std::chrono::hours(2);
+
+static std::string token_nuevo() {
+    std::random_device rd;
+    char buf[40];
+    unsigned a = rd(), b = rd(), c = rd(), d = rd();
+    std::snprintf(buf, sizeof buf, "%08x%08x%08x%08x", a, b, c, d);
+    return buf;
+}
+static std::string cookie_sid(const crow::request& req) {
+    std::string c = req.get_header_value("Cookie");
+    size_t p = 0;
+    while ((p = c.find("sid=", p)) != std::string::npos) {
+        if (p == 0 || c[p - 1] == ' ' || c[p - 1] == ';') {
+            size_t ini = p + 4, fin = c.find(';', ini);
+            return c.substr(ini, fin == std::string::npos ? std::string::npos : fin - ini);
+        }
+        p += 4;
+    }
+    return "";
+}
+static bool sesion_actual(const crow::request& req, Sesion& out) {
+    std::string t = cookie_sid(req);
+    if (t.empty()) return false;
+    std::lock_guard<std::mutex> lk(g_mx);
+    auto it = g_sesiones.find(t);
+    if (it == g_sesiones.end()) return false;
+    auto ahora = std::chrono::steady_clock::now();
+    if (it->second.expira < ahora) { g_sesiones.erase(it); return false; }
+    it->second.expira = ahora + DURACION_SESION;
+    out = it->second;
+    return true;
+}
+#define REQUIRE_LOGIN \
+    Sesion ses; \
+    if (!sesion_actual(req, ses)) return json_err(401, "Debes iniciar sesión");
+#define REQUIRE_ADMIN \
+    REQUIRE_LOGIN \
+    if (ses.tipo != "ADMIN") return json_err(403, "Solo el administrador puede hacer esto");
+
 // ---------------------------------------------------------------- Servidor
-int main() {
+int run() {
     Db db;
     crow::SimpleApp app;
 
-    CROW_ROUTE(app, "/")([](const crow::request&, crow::response& res) {
-        res.set_static_file_info("static/index.html"); res.end();
+    CROW_ROUTE(app, "/")([]() {
+        std::ifstream f("static/index.html", std::ios::binary);
+        if (!f) {
+            return crow::response(404, "No se encuentra el archivo: " +
+                std::filesystem::absolute("static/index.html").string());
+        }
+        std::stringstream ss;
+        ss << f.rdbuf();
+        crow::response r(200, ss.str());
+        r.set_header("Content-Type", "text/html; charset=utf-8");
+        return r;
     });
 
-    // Usuarios (para el selector de la demo; sustituir por login real / SSO UCO)
-    CROW_ROUTE(app, "/api/usuarios")([&](const crow::request&) {
+    // Inicio de sesión: correo + contraseña (la contraseña se guarda con hash SHA-256 y sal)
+    CROW_ROUTE(app, "/api/login").methods("POST"_method)(
+        [&](const crow::request& req) {
+        auto b = crow::json::load(req.body);
+        if (!b || !b.has("email") || !b.has("password"))
+            return json_err(400, "Faltan el correo y la contraseña");
+        std::string email = b["email"].s(), pass = b["password"].s();
         try {
             Tx tx(db);
-            auto rows = tx.query("SELECT id, nombre, tipo FROM usuario ORDER BY id");
-            crow::json::wvalue out = crow::json::wvalue::list();
-            for (size_t i = 0; i < rows.size(); ++i) {
-                out[i]["id"] = std::stoll(rows[i][0]);
-                out[i]["nombre"] = rows[i][1];
-                out[i]["tipo"] = rows[i][2];
-            }
-            return json_ok(std::move(out));
+            auto r = tx.query(
+                "SELECT id, nombre, tipo FROM usuario "
+                "WHERE LOWER(email) = LOWER(:e) "
+                "AND password_hash = LOWER(RAWTOHEX(STANDARD_HASH(salt || :p, 'SHA256')))",
+                {{"e", email}, {"p", pass}});
+            if (r.empty()) return json_err(401, "Correo o contraseña incorrectos");
+            Sesion s;
+            s.id = std::stoll(r[0][0]); s.nombre = r[0][1]; s.tipo = r[0][2];
+            s.expira = std::chrono::steady_clock::now() + DURACION_SESION;
+            std::string tok = token_nuevo();
+            { std::lock_guard<std::mutex> lk(g_mx); g_sesiones[tok] = s; }
+            crow::json::wvalue out;
+            out["nombre"] = s.nombre; out["tipo"] = s.tipo;
+            crow::response res = json_ok(std::move(out));
+            res.add_header("Set-Cookie", "sid=" + tok +
+                           "; Path=/; HttpOnly; SameSite=Strict; Max-Age=7200");
+            return res;
         } catch (std::exception& e) { return json_err(500, e.what()); }
     });
 
+    CROW_ROUTE(app, "/api/logout").methods("POST"_method)(
+        [&](const crow::request& req) {
+        std::string t = cookie_sid(req);
+        if (!t.empty()) { std::lock_guard<std::mutex> lk(g_mx); g_sesiones.erase(t); }
+        crow::json::wvalue out; out["ok"] = true;
+        crow::response res = json_ok(std::move(out));
+        res.add_header("Set-Cookie", "sid=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0");
+        return res;
+    });
+
+    // Quién soy (la página lo usa al cargar para saber si hay sesión)
+    CROW_ROUTE(app, "/api/me")([&](const crow::request& req) {
+        REQUIRE_LOGIN
+        crow::json::wvalue out;
+        out["id"] = ses.id; out["nombre"] = ses.nombre; out["tipo"] = ses.tipo;
+        return json_ok(std::move(out));
+    });
+
     // Catálogo: listar
-    CROW_ROUTE(app, "/api/instrumentos")([&](const crow::request&) {
+    CROW_ROUTE(app, "/api/instrumentos")([&](const crow::request& req) {
+        REQUIRE_LOGIN
         try {
             Tx tx(db);
             auto rows = tx.query(
@@ -244,6 +354,7 @@ int main() {
     // Catálogo: crear instrumento
     CROW_ROUTE(app, "/api/instrumentos").methods("POST"_method)(
         [&](const crow::request& req) {
+        REQUIRE_ADMIN
         auto b = crow::json::load(req.body);
         if (!b || !b.has("nombre") || !b.has("categoria"))
             return json_err(400, "Faltan campos: nombre y categoria");
@@ -253,7 +364,12 @@ int main() {
         std::string ubic = b.has("ubicacion") ? std::string(b["ubicacion"].s())
                                               : "Laboratorio Campus Rabanales";
         std::string tec = (b.has("requiere_tecnico") && b["requiere_tecnico"].b()) ? "1" : "0";
-        std::string precio = b.has("precio_hora") ? std::to_string(b["precio_hora"].d()) : "0";
+        std::string precio = "0";
+        if (b.has("precio_hora")) {
+            char buf[32];
+            std::snprintf(buf, sizeof buf, "%.2f", b["precio_hora"].d());  // siempre 2 decimales
+            precio = buf;
+        }
         try {
             Tx tx(db);
             std::string id = tx.query("SELECT seq_instrumento.NEXTVAL FROM dual")[0][0];
@@ -269,6 +385,7 @@ int main() {
     // Cambiar estado: DISPONIBLE / RESERVADO / AVERIADO / MANTENIMIENTO
     CROW_ROUTE(app, "/api/instrumentos/<int>/estado").methods(crow::HTTPMethod::Patch)(
         [&](const crow::request& req, int id) {
+        REQUIRE_ADMIN
         auto b = crow::json::load(req.body);
         if (!b || !b.has("estado")) return json_err(400, "Falta el campo estado");
         std::string estado = b["estado"].s();
@@ -288,11 +405,12 @@ int main() {
 
     // Reservas: listar (opcionalmente por instrumento)
     CROW_ROUTE(app, "/api/reservas")([&](const crow::request& req) {
+        REQUIRE_LOGIN
         try {
             Tx tx(db);
             std::string sql =
                 "SELECT r.id, i.nombre, u.nombre, u.tipo, "
-                "TO_CHAR(r.inicio,'YYYY-MM-DD HH24:MI'), TO_CHAR(r.fin,'YYYY-MM-DD HH24:MI'), r.estado "
+                "TO_CHAR(r.inicio,'YYYY-MM-DD HH24:MI'), TO_CHAR(r.fin,'YYYY-MM-DD HH24:MI'), r.estado, r.usuario_id "
                 "FROM reserva r JOIN instrumento i ON i.id = r.instrumento_id "
                 "JOIN usuario u ON u.id = r.usuario_id ";
             Binds b;
@@ -306,8 +424,10 @@ int main() {
             for (size_t i = 0; i < rows.size(); ++i) {
                 out[i]["id"] = std::stoll(rows[i][0]);
                 out[i]["instrumento"] = rows[i][1];
-                out[i]["usuario"] = rows[i][2];
-                out[i]["tipo"] = rows[i][3];
+                // Un usuario normal solo ve los nombres de sus propias reservas
+                bool ver = (ses.tipo == "ADMIN") || (rows[i][7] == std::to_string(ses.id));
+                out[i]["usuario"] = ver ? rows[i][2] : std::string("Ocupado");
+                out[i]["tipo"] = ver ? rows[i][3] : std::string("");
                 out[i]["inicio"] = rows[i][4];
                 out[i]["fin"] = rows[i][5];
                 out[i]["estado"] = rows[i][6];
@@ -319,14 +439,14 @@ int main() {
     // Reservas: crear (aplica la prioridad UCO)
     CROW_ROUTE(app, "/api/reservas").methods("POST"_method)(
         [&](const crow::request& req) {
+        REQUIRE_LOGIN
         auto b = crow::json::load(req.body);
-        if (!b || !b.has("instrumento_id") || !b.has("usuario_id") ||
-            !b.has("inicio") || !b.has("fin"))
-            return json_err(400, "Faltan campos: instrumento_id, usuario_id, inicio, fin");
+        if (!b || !b.has("instrumento_id") || !b.has("inicio") || !b.has("fin"))
+            return json_err(400, "Faltan campos: instrumento_id, inicio, fin");
         try {
             auto r = crear_reserva(db,
                 std::to_string(static_cast<long long>(b["instrumento_id"].i())),
-                std::to_string(static_cast<long long>(b["usuario_id"].i())),
+                std::to_string(ses.id),
                 b["inicio"].s(), b["fin"].s());
             if (r.http != 201) return json_err(r.http, r.mensaje);
             crow::json::wvalue out; out["id"] = r.id; out["mensaje"] = r.mensaje;
@@ -335,4 +455,14 @@ int main() {
     });
 
     app.port(8080).multithreaded().run();
+    return 0;
+}
+
+int main() {
+    try {
+        return run();
+    } catch (const std::exception& e) {
+        std::fprintf(stderr, "ERROR: %s\n", e.what());
+        return 1;
+    }
 }

@@ -1,15 +1,18 @@
 -- SGCICT - Esquema Oracle (12c o superior)
+-- Para una instalación NUEVA. Si ya tenías las tablas creadas, usa actualizar_usuarios.sql
 
 CREATE SEQUENCE seq_usuario     START WITH 1 INCREMENT BY 1;
 CREATE SEQUENCE seq_instrumento START WITH 1 INCREMENT BY 1;
 CREATE SEQUENCE seq_reserva     START WITH 1 INCREMENT BY 1;
 
 CREATE TABLE usuario (
-  id      NUMBER PRIMARY KEY,
-  nombre  VARCHAR2(120) NOT NULL,
-  email   VARCHAR2(160) NOT NULL UNIQUE,
-  tipo    VARCHAR2(10)  NOT NULL
-          CHECK (tipo IN ('ADMIN','UCO','EXTERNO','CICT','CONTABLE'))
+  id            NUMBER PRIMARY KEY,
+  nombre        VARCHAR2(120) NOT NULL,
+  email         VARCHAR2(160) NOT NULL UNIQUE,
+  tipo          VARCHAR2(10)  NOT NULL
+                CHECK (tipo IN ('ADMIN','UCO','EXTERNO','CICT','CONTABLE')),
+  salt          VARCHAR2(16)  NOT NULL,
+  password_hash VARCHAR2(64)  NOT NULL   -- SHA-256(salt || contraseña), nunca la contraseña en claro
 );
 
 CREATE TABLE instrumento (
@@ -45,11 +48,21 @@ CREATE TABLE estado_historial (
   cambiado_en    TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL
 );
 
--- Datos de prueba
-INSERT INTO usuario VALUES (seq_usuario.NEXTVAL,'Ana Investigadora UCO','ana@uco.es','UCO');
-INSERT INTO usuario VALUES (seq_usuario.NEXTVAL,'Empresa Externa S.L.','contacto@externa.com','EXTERNO');
-INSERT INTO usuario VALUES (seq_usuario.NEXTVAL,'Técnico CICT','tecnico@uco.es','CICT');
-INSERT INTO usuario VALUES (seq_usuario.NEXTVAL,'Administrador','admin@uco.es','ADMIN');
+-- Cuentas de prueba (contraseñas de demostración: cambiarlas en un uso real)
+--   admin@uco.es            / admin123    -> ADMIN   (gestiona catálogo y estados)
+--   ana@uco.es              / uco123      -> UCO     (investigadora, reserva)
+--   contacto@externa.com    / externo123  -> EXTERNO (empresa, reserva)
+INSERT INTO usuario (id, nombre, email, tipo, salt, password_hash) VALUES
+  (seq_usuario.NEXTVAL, 'Administrador', 'admin@uco.es', 'ADMIN', 'saladmin0000001',
+   LOWER(RAWTOHEX(STANDARD_HASH('saladmin0000001' || 'admin123', 'SHA256'))));
+INSERT INTO usuario (id, nombre, email, tipo, salt, password_hash) VALUES
+  (seq_usuario.NEXTVAL, 'Ana Investigadora UCO', 'ana@uco.es', 'UCO', 'salana00000002',
+   LOWER(RAWTOHEX(STANDARD_HASH('salana00000002' || 'uco123', 'SHA256'))));
+INSERT INTO usuario (id, nombre, email, tipo, salt, password_hash) VALUES
+  (seq_usuario.NEXTVAL, 'Empresa Externa S.L.', 'contacto@externa.com', 'EXTERNO', 'salext00000003',
+   LOWER(RAWTOHEX(STANDARD_HASH('salext00000003' || 'externo123', 'SHA256'))));
+
+-- Instrumentos de prueba
 INSERT INTO instrumento (id,nombre,categoria,requiere_tecnico,precio_hora)
   VALUES (seq_instrumento.NEXTVAL,'Microscopio electrónico SEM-01','MICROSCOPIO_ELECTRONICO',1,45);
 INSERT INTO instrumento (id,nombre,categoria,requiere_tecnico,precio_hora)
